@@ -1,73 +1,83 @@
-# Welcome to your Lovable project
+# 🏃‍♂️ SparkKhoj — Talent Tracker AI
 
-## Project info
+SparkKhoj is an AI-powered sports performance analysis platform that evaluates athlete movements from simple mobile videos and generates objective performance scores. The system enables fair, low-cost talent identification without the need for physical trials.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## ⭐ Key Features
+- Upload or Record Performance Videos
+- AI-Based Body Movement Detection
+- Running Speed & Consistency Analysis (Phase-1)
+- Automated Score Generation (0–100 Scale)
+- District → State → National Leaderboards
+- Coach & Scout Discovery Module (Coming Soon)
+- Works on smartphones (No expensive hardware needed)
 
-## How can I edit this code?
+## 🎯 Problem We Solve
+Traditional sports trials are biased, costly, geographically limited, and time-consuming. As a result, thousands of talented athletes are never discovered, especially from rural and small-town regions.
 
-There are several ways of editing your application.
+## 🚀 Our Solution
+SparkKhoj replaces manual trials with an AI-driven evaluation pipeline. We use computer vision, pose estimation, biomechanics, and cloud computing to analyze athlete performance videos and generate fair, transparent rankings.
 
-**Use Lovable**
+## 🧠 How It Works (Technical Workflow)
+Video Upload → Pose Detection → Feature Extraction → Scoring Engine → Leaderboard
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+### Pose Estimation
+We use MoveNet / MediaPipe to detect 17+ human body keypoints including hips, knees, and ankles.
 
-Changes made via Lovable will be committed automatically to this repo.
+### Feature Extraction
+- Speed (distance/time)
+- Step consistency
+- Motion stability (future)
+- Posture angles (future)
 
-**Use your preferred IDE**
+### Scoring Logic
+Performance values are normalized on a 0–100 scale:
+Final Score = 0.6×Speed + 0.4×Consistency
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Leaderboard
+Sorted rankings are displayed at district, state, and national levels.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## 🧩 Tech Stack
+Client (Web/Mobile): React / React Native, HTML, CSS, JavaScript  
+AI/ML: TensorFlow.js (MoveNet), MediaPipe Pose, OpenCV (optional backend)  
+Backend (optional): Node.js / Flask / FastAPI  
+Storage: Firebase Storage / AWS S3  
+Database: Firestore / PostgreSQL / MongoDB (upcoming)
 
-Follow these steps:
+## 📦 Repository Structure
+/public  
+/src  
+ └── app.js  
+ └── ai.js  
+ └── utils/  
+README.md
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## 📈 Current Status (MVP – Phase 1)
+- UI/UX prototype ready
+- Basic running movement tracking (pilot)
+- Leaderboard logic implementation
+- Repository setup on GitHub
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+## 🌍 Future Roadmap
+Phase 1 — Running (Completed)  
+Phase 2 — Cricket / Football / Kabaddi integration  
+Phase 3 — Real-time coaching + technique scoring  
+Phase 4 — Athlete profiles & achievement tracking  
+Phase 5 — AI training feedback and instant corrections  
+Phase 6 — Wearable & sensor integration  
 
-# Step 3: Install the necessary dependencies.
-npm i
+## 🏆 Impact
+- Identifies hidden talent from rural and small towns
+- Eliminates travel & trial costs
+- Transparent and unbiased evaluation
+- Accessible to anyone with a smartphone
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+## 🤝 Contributors
+Founder & Developer: Himanshu Raj  
+Open to collaborations and mentorship support.
 
-**Edit a file directly in GitHub**
+## 📬 Contact
+Email: your-email-here  
+Website: Coming Soon  
+Location: India
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+⭐ If you like this project, consider giving a star to support development!
