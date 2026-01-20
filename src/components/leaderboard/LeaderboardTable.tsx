@@ -1,162 +1,183 @@
-import { useState } from 'react';
-import { LeaderboardEntry, Sport } from '@/types/athlete';
-import { generateLeaderboard } from '@/data/mockData';
+import { useState, useEffect } from 'react';
+import { Sport } from '@/types/athlete';
 import { Button } from '@/components/ui/button';
 import { 
   Trophy, 
   Medal,
-  TrendingUp, 
-  TrendingDown, 
-  Minus,
   MapPin,
-  ChevronDown
+  Loader2,
+  Filter
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Level = 'district' | 'state' | 'national';
-
 const sportLabels: Record<Sport, string> = {
-  'sprint': 'Sprint (100m/200m)',
+  'sprint': 'Sprint',
   'long-jump': 'Long Jump',
   'high-jump': 'High Jump',
 };
 
-const levelLabels: Record<Level, string> = {
-  'district': 'District',
-  'state': 'State',
-  'national': 'National',
-};
-
 export function LeaderboardTable() {
   const [sport, setSport] = useState<Sport>('sprint');
-  const [level, setLevel] = useState<Level>('national');
-  
-  const leaderboard = generateLeaderboard(sport, level);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Filter States
+  const [states, setStates] = useState<string[]>([]);
+  const [districts, setDistricts] = useState<string[]>([]);
+  const [selectedState, setSelectedState] = useState('');
+  const [selectedDistrict, setSelectedDistrict] = useState('');
+
+  // 1. Initial Load: States fetch karna
+  useEffect(() => {
+    fetch('http://localhost:5000/states')
+      .then(res => res.json())
+      .then(data => setStates(data))
+      .catch(err => console.error("States loading error:", err));
+  }, []);
+
+  // 2. State badalne par Districts fetch karna
+  useEffect(() => {
+    if (selectedState) {
+      fetch(`http://localhost:5000/districts/${selectedState}`)
+        .then(res => res.json())
+        .then(data => setDistricts(data))
+        .catch(err => console.error("Districts loading error:", err));
+    } else {
+      setDistricts([]);
+    }
+    setSelectedDistrict('');
+  }, [selectedState]);
+
+  // 3. Leaderboard Data fetch karna (Filters ke saath)
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      setLoading(true);
+      try {
+        const url = `http://localhost:5000/leaderboard?sport=${sport}&state=${selectedState}&district=${selectedDistrict}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        setLeaderboard(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Leaderboard fetch error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLeaderboard();
+  }, [sport, selectedState, selectedDistrict]);
 
   const getRankIcon = (rank: number) => {
     switch (rank) {
-      case 1:
-        return <Trophy className="w-5 h-5 text-gold" />;
-      case 2:
-        return <Medal className="w-5 h-5 text-silver" />;
-      case 3:
-        return <Medal className="w-5 h-5 text-bronze" />;
-      default:
-        return <span className="text-muted-foreground font-medium">{rank}</span>;
-    }
-  };
-
-  const getTrendIcon = (trend?: 'up' | 'down' | 'stable') => {
-    switch (trend) {
-      case 'up':
-        return <TrendingUp className="w-4 h-4 text-success" />;
-      case 'down':
-        return <TrendingDown className="w-4 h-4 text-destructive" />;
-      default:
-        return <Minus className="w-4 h-4 text-muted-foreground" />;
+      case 1: return <Trophy className="w-5 h-5 text-yellow-500" />;
+      case 2: return <Medal className="w-5 h-5 text-gray-400" />;
+      case 3: return <Medal className="w-5 h-5 text-amber-600" />;
+      default: return <span className="text-muted-foreground font-medium">{rank}</span>;
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        {/* Sport Filter */}
-        <div className="flex gap-2 flex-wrap">
-          {(Object.keys(sportLabels) as Sport[]).map((s) => (
-            <Button
-              key={s}
-              variant={sport === s ? 'accent' : 'secondary'}
-              size="sm"
-              onClick={() => setSport(s)}
-              className="gap-2"
-            >
-              {sportLabels[s]}
-            </Button>
-          ))}
+      {/* Filters Section */}
+      <div className="bg-secondary/20 p-6 rounded-2xl border border-border space-y-4">
+        <div className="flex items-center gap-2 mb-2 text-accent font-semibold text-sm uppercase tracking-wider">
+          <Filter className="w-4 h-4" /> Filter Talent
         </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <select 
+            className="bg-background border border-border p-3 rounded-xl outline-none focus:ring-2 ring-accent"
+            value={sport}
+            onChange={(e) => setSport(e.target.value as Sport)}
+          >
+            {Object.entries(sportLabels).map(([id, label]) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
 
-        {/* Level Filter */}
-        <div className="flex gap-2 sm:ml-auto">
-          {(Object.keys(levelLabels) as Level[]).map((l) => (
-            <Button
-              key={l}
-              variant={level === l ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setLevel(l)}
-            >
-              {levelLabels[l]}
-            </Button>
-          ))}
+          <select 
+            className="bg-background border border-border p-3 rounded-xl outline-none focus:ring-2 ring-accent"
+            value={selectedState}
+            onChange={(e) => setSelectedState(e.target.value)}
+          >
+            <option value="">All States</option>
+            {states.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+
+          <select 
+            disabled={!selectedState}
+            className="bg-background border border-border p-3 rounded-xl outline-none focus:ring-2 ring-accent disabled:opacity-50"
+            value={selectedDistrict}
+            onChange={(e) => setSelectedDistrict(e.target.value)}
+          >
+            <option value="">All Districts</option>
+            {districts.map(d => <option key={d} value={d}>{d}</option>)}
+          </select>
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table Section */}
       <div className="bg-card rounded-2xl shadow-card overflow-hidden border border-border">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-secondary/50">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Rank</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Athlete</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-foreground hidden md:table-cell">Location</th>
-                <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Score</th>
-                <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Trend</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leaderboard.map((entry, index) => (
-                <tr 
-                  key={entry.athlete.id}
-                  className={cn(
-                    "border-t border-border hover:bg-secondary/30 transition-colors",
-                    entry.rank <= 3 && "bg-accent/5"
-                  )}
-                >
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center w-10 h-10">
-                      {getRankIcon(entry.rank)}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gradient-sport rounded-full flex items-center justify-center text-accent-foreground font-bold">
-                        {entry.athlete.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-foreground">{entry.athlete.name}</p>
-                        <p className="text-sm text-muted-foreground">Age: {entry.athlete.age}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 hidden md:table-cell">
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                      <MapPin className="w-4 h-4" />
-                      <span className="text-sm">
-                        {entry.athlete.location.district}, {entry.athlete.location.state}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={cn(
-                      "inline-flex items-center justify-center px-3 py-1 rounded-full font-bold text-sm",
-                      entry.score >= 90 ? "bg-success/10 text-success" :
-                      entry.score >= 75 ? "bg-accent/10 text-accent" :
-                      "bg-secondary text-secondary-foreground"
-                    )}>
-                      {entry.score}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center justify-center">
-                      {getTrendIcon(entry.trend)}
-                    </div>
-                  </td>
+        {loading ? (
+          <div className="p-20 text-center flex flex-col items-center justify-center gap-4">
+            <Loader2 className="w-10 h-10 text-accent animate-spin" />
+            <p className="text-muted-foreground">Searching for top athletes...</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-secondary/50">
+                <tr>
+                  <th className="px-6 py-4 text-left text-sm font-bold">Rank</th>
+                  <th className="px-6 py-4 text-left text-sm font-bold">Athlete</th>
+                  <th className="px-6 py-4 text-left text-sm font-bold hidden md:table-cell">Location</th>
+                  <th className="px-6 py-4 text-center text-sm font-bold">AI Score</th>
+                  <th className="px-6 py-4 text-center text-sm font-bold">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {leaderboard.length > 0 ? (
+                  leaderboard.map((athlete, index) => (
+                    <tr key={index} className="border-t border-border hover:bg-accent/5 transition-colors">
+                      <td className="px-6 py-4 text-center">{getRankIcon(index + 1)}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-bold">
+                            {athlete.name?.charAt(0) || "A"}
+                          </div>
+                          <div>
+                            <p className="font-bold text-foreground">{athlete.name}</p>
+                            <p className="text-[10px] uppercase text-muted-foreground">{athlete.sport_type}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 hidden md:table-cell text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-accent" />
+                          {athlete.district}, {athlete.state}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <span className="bg-accent/10 text-accent font-black px-4 py-1 rounded-full text-sm">
+                          {athlete.score}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <Button variant="ghost" size="sm" className="text-accent">View Clip</Button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5} className="p-20 text-center text-muted-foreground italic">
+                      No athletes found in this location.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

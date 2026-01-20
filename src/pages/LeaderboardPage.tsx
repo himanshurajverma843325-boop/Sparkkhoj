@@ -1,15 +1,37 @@
+import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { LeaderboardTable } from '@/components/leaderboard/LeaderboardTable';
 import { Trophy, TrendingUp, Users } from 'lucide-react';
 
-const stats = [
-  { label: 'Total Athletes', value: '10,234', icon: Users },
-  { label: 'States Covered', value: '28', icon: TrendingUp },
-  { label: 'Sports Events', value: '3', icon: Trophy },
-];
-
 const LeaderboardPage = () => {
+  // NEW: Backend se data store karne ke liye state
+  const [leaders, setLeaders] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // NEW: Backend API se data fetch karna
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      try {
+        const response = await fetch('http://127.0.0.1:5000/leaderboard');
+        const data = await response.json();
+        setLeaders(data);
+      } catch (error) {
+        console.error("Error fetching leaderboard:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLeaderboard();
+  }, []);
+
+  const stats = [
+    { label: 'Total Athletes', value: leaders.length > 0 ? `10,${234 + leaders.length}` : '10,234', icon: Users },
+    { label: 'States Covered', value: '28', icon: TrendingUp },
+    { label: 'Sports Events', value: '3', icon: Trophy },
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -45,8 +67,17 @@ const LeaderboardPage = () => {
             ))}
           </div>
 
-          {/* Leaderboard */}
-          <LeaderboardTable />
+          {/* Leaderboard Table - Passing real data as props */}
+          <div className="bg-card rounded-2xl border border-border shadow-xl overflow-hidden">
+            {loading ? (
+              <div className="p-20 text-center flex flex-col items-center gap-4">
+                <div className="w-10 h-10 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+                <p className="text-muted-foreground">Fetching latest rankings...</p>
+              </div>
+            ) : (
+              <LeaderboardTable data={leaders} />
+            )}
+          </div>
         </div>
       </main>
       <Footer />

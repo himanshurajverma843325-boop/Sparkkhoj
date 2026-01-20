@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Menu, X, User, Trophy, Video, BarChart3, Shield } from 'lucide-react';
+import { Menu, X, User, Trophy, Video, BarChart3, Shield, LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -9,12 +9,36 @@ const navItems = [
   { path: '/upload', label: 'Upload Video', icon: Video },
   { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   { path: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-  { path: '/admin', label: 'Admin', icon: Shield },
 ];
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState<any>(null); // User state
   const location = useLocation();
+  const navigate = useNavigate();
+
+  // --- Login Status Check (Add kiya gaya hai) ---
+  useEffect(() => {
+    const checkUser = () => {
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        setUser(JSON.parse(userData));
+      } else {
+        setUser(null);
+      }
+    };
+
+    checkUser();
+    // Storage change hone par update karne ke liye event listener
+    window.addEventListener('storage', checkUser);
+    return () => window.removeEventListener('storage', checkUser);
+  }, [location]); // Location change hone par refresh check
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    setUser(null);
+    navigate('/auth'); // Logout ke baad login page par bhej dega
+  };
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border">
@@ -27,9 +51,9 @@ export function Header() {
             </div>
             <div className="hidden sm:block">
               <h1 className="font-display font-bold text-lg md:text-xl text-foreground">
-                AthleteAI
+                SPARK<span className="text-accent">KHOJ</span>
               </h1>
-              <p className="text-xs text-muted-foreground -mt-0.5">Performance Analysis</p>
+              <p className="text-xs text-muted-foreground -mt-0.5">AI Performance Analysis</p>
             </div>
           </Link>
 
@@ -51,19 +75,32 @@ export function Header() {
             ))}
           </nav>
 
-          {/* Auth Buttons */}
+          {/* Auth Buttons - Dynamic Condition (Sahi kiya gaya hai) */}
           <div className="hidden md:flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="ghost" className="gap-2">
-                <User className="w-4 h-4" />
-                Login
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button variant="accent" className="shadow-md">
-                Get Started
-              </Button>
-            </Link>
+            {user ? (
+              // Jab Login ho: Profile Info + Logout
+              <div className="flex items-center gap-3 bg-secondary/30 p-1 pr-4 rounded-full border border-border">
+                <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center text-white font-bold">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+                <span className="text-sm font-semibold">{user.name}</span>
+                <Button variant="ghost" size="icon" onClick={handleLogout} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              // Jab Login NA ho: Purane buttons
+              <>
+                <Link to="/auth">
+                  <Button variant="ghost" className="gap-2">
+                    <User className="w-4 h-4" /> Login
+                  </Button>
+                </Link>
+                <Link to="/auth">
+                  <Button variant="accent" className="shadow-md">Get Started</Button>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -95,13 +132,30 @@ export function Header() {
                   </Button>
                 </Link>
               ))}
-              <div className="flex gap-2 mt-4 pt-4 border-t border-border">
-                <Link to="/login" className="flex-1" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full">Login</Button>
-                </Link>
-                <Link to="/register" className="flex-1" onClick={() => setIsOpen(false)}>
-                  <Button variant="accent" className="w-full">Get Started</Button>
-                </Link>
+              
+              <div className="mt-4 pt-4 border-t border-border">
+                {user ? (
+                   <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-3 p-2">
+                        <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-bold">
+                          {user.name.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="font-bold">{user.name}</span>
+                      </div>
+                      <Button variant="destructive" onClick={handleLogout} className="w-full gap-2">
+                        <LogOut className="w-4 h-4" /> Logout
+                      </Button>
+                   </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Link to="/auth" className="flex-1" onClick={() => setIsOpen(false)}>
+                      <Button variant="outline" className="w-full">Login</Button>
+                    </Link>
+                    <Link to="/auth" className="flex-1" onClick={() => setIsOpen(false)}>
+                      <Button variant="accent" className="w-full">Get Started</Button>
+                    </Link>
+                  </div>
+                )}
               </div>
             </nav>
           </div>
