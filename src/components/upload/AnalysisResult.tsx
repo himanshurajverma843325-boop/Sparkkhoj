@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Sport } from '@/types/athlete';
 import { Button } from '@/components/ui/button';
 import { 
@@ -11,16 +12,25 @@ import {
   Timer,
   Ruler,
   ArrowUpRight,
-  RefreshCw
+  RefreshCw,
+  User,
+  SplitSquareHorizontal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Link } from 'react-router-dom';
+import { CompareAnalysis } from '@/components/layout/CompareAnalysis';
 
 // Props ko update kiya taaki real data aa sake
 interface AnalysisResultProps {
+  id?: number;
   sport: Sport;
   videoUrl?: string; // Backend se aayi video ka URL
   score?: number;    // AI ka diya hua real score
+  feedback?: string; // Existing feedback
+  aiAnalysis?: {     // New prop for AI feedback
+    strengths: string[];
+    improvements: string[];
+  };
   onReset?: () => void;
 }
 
@@ -38,10 +48,84 @@ const mockResults = {
   // ... baaki sports ka mock data yahan rahega tips ke liye
 };
 
-export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResultProps) {
-  // Agar backend se score aaya hai toh wo use karein, nahi toh mock
+export function AnalysisResult({ id, sport, videoUrl, score, feedback: initialFeedback, aiAnalysis, onReset }: AnalysisResultProps) {
   const finalScore = score || 0;
-  const result = mockResults[sport as keyof typeof mockResults] || mockResults.sprint;
+  const mockData = mockResults[sport as keyof typeof mockResults] || mockResults.sprint;
+  const [feedback, setFeedback] = useState(initialFeedback || '');
+  const [isSaving, setIsSaving] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [proVideo, setProVideo] = useState<string>('');
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const isCoach = user.role === 'coach';
+
+  useEffect(() => {
+    if (showCompare && !proVideo) {
+      fetch(`http://localhost:5000/pro-video/${sport}`)
+        .then(res => res.json())
+        .then(data => setProVideo(data.video_path || ''))
+        .catch(err => console.error(err));
+    }
+  }, [showCompare, sport, proVideo]);
+
+  const handleShare = async () => {
+    const shareUrl = id ? `${window.location.origin}/athlete/${id}` : window.location.href;
+    const shareData = {
+      title: 'My SparkKhoj Score',
+      text: `I just scored ${finalScore}/100 in ${sport} analysis on SparkKhoj! Check it out.`,
+      url: shareUrl,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}`);
+        alert('Score copied to clipboard!');
+      }
+    } catch (err) {
+      console.error('Error sharing:', err);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!videoUrl) return;
+    try {
+      // Fetch blob to force download instead of playing
+      const response = await fetch(videoUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sparkkhoj-analysis-${sport}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+      // Fallback
+      window.open(videoUrl, '_blank');
+    }
+  };
+
+  const saveFeedback = async () => {
+    if (!id || !feedback) return;
+    setIsSaving(true);
+    try {
+      await fetch(`http://localhost:5000/feedback/${id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+      });
+      alert('Coach feedback saved successfully!');
+      setFeedback('');
+    } catch (error) {
+      console.error('Error saving feedback:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const getScoreColor = (s: number) => {
     if (s >= 85) return 'text-success';
@@ -60,24 +144,32 @@ export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResu
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Real AI Video Display */}
-      <div className="relative aspect-video rounded-2xl overflow-hidden bg-black border-4 border-accent/20 shadow-2xl group">
-        {videoUrl ? (
-          <video 
-            src={videoUrl} 
-            controls 
-            autoPlay 
-            loop 
-            className="w-full h-full object-contain"
-          />
-        ) : (
-          <div className="flex items-center justify-center h-full text-muted-foreground">
-            Video not found
+      {!showCompare ? (
+        <div className="relative aspect-video rounded-2xl overflow-hidden bg-black border-4 border-accent/20 shadow-2xl group">
+          {videoUrl ? (
+            <video 
+              src={videoUrl} 
+              controls 
+              autoPlay 
+              loop 
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">
+              Video not found
+            </div>
+          )}
+          <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/20">
+            <p className="text-xs text-white/70 uppercase tracking-widest">AI Analysis Live</p>
           </div>
-        )}
-        <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-4 py-2 rounded-full border border-white/20">
-          <p className="text-xs text-white/70 uppercase tracking-widest">AI Analysis Live</p>
         </div>
-      </div>
+      ) : (
+        <CompareAnalysis 
+          userVideoUrl={videoUrl || ''} 
+          // Placeholder for pro video - in production, fetch based on sport
+          proVideoUrl={proVideo || "/static/videos/pro_sprint.mp4"} 
+        />
+      )}
 
       {/* Score Header */}
       <div className="text-center">
@@ -109,7 +201,7 @@ export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResu
             <h4 className="font-display font-semibold">Strengths</h4>
           </div>
           <ul className="space-y-2">
-            {result.strengths.map((item, i) => (
+            {(aiAnalysis?.strengths || mockData.strengths).map((item, i) => (
               <li key={i} className="text-sm text-muted-foreground flex gap-2">
                 <span className="text-success">•</span> {item}
               </li>
@@ -123,7 +215,7 @@ export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResu
             <h4 className="font-display font-semibold">To Improve</h4>
           </div>
           <ul className="space-y-2">
-            {result.improvements.map((item, i) => (
+            {(aiAnalysis?.improvements || mockData.improvements).map((item, i) => (
               <li key={i} className="text-sm text-muted-foreground flex gap-2">
                 <span className="text-warning">•</span> {item}
               </li>
@@ -137,7 +229,7 @@ export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResu
             <h4 className="font-display font-semibold">AI Pro Tips</h4>
           </div>
           <ul className="space-y-2">
-            {result.tips.map((item, i) => (
+            {mockData.tips.map((item, i) => (
               <li key={i} className="text-sm text-muted-foreground flex gap-2">
                 <span className="text-accent">•</span> {item}
               </li>
@@ -146,18 +238,57 @@ export function AnalysisResult({ sport, videoUrl, score, onReset }: AnalysisResu
         </div>
       </div>
 
+      {/* Coach Feedback Section */}
+      <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-4">
+          <User className="w-5 h-5 text-primary" />
+          <h4 className="font-display font-semibold text-lg">Coach's Feedback</h4>
+        </div>
+        
+        {isCoach ? (
+          <>
+            <textarea
+              className="w-full p-3 rounded-lg bg-secondary/50 border border-border focus:ring-2 focus:ring-accent outline-none min-h-[100px]"
+              placeholder="Enter technical observations or advice for the athlete..."
+              value={feedback}
+              onChange={(e) => setFeedback(e.target.value)}
+            />
+            <div className="flex justify-end mt-3">
+              <Button onClick={saveFeedback} disabled={!feedback || isSaving} size="sm">
+                {isSaving ? 'Saving...' : 'Save Feedback'}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <div className="p-4 bg-secondary/30 rounded-lg min-h-[60px] text-muted-foreground italic">
+            {feedback || "No coach feedback yet."}
+          </div>
+        )}
+      </div>
+
       {/* Actions */}
       <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-        <Button onClick={onReset} variant="outline" size="lg" className="gap-2">
-          <RefreshCw className="w-5 h-5" /> Try Again
+        <Link to="/dashboard">
+          <Button variant="hero" size="lg" className="gap-2">
+            <User className="w-5 h-5" /> View Dashboard <ArrowRight className="w-5 h-5" />
+          </Button>
+        </Link>
+        <Button onClick={() => setShowCompare(!showCompare)} variant="outline" size="lg" className="gap-2">
+          <SplitSquareHorizontal className="w-5 h-5" /> {showCompare ? "Close Comparison" : "Compare with Pro"}
         </Button>
         <Link to="/leaderboard">
-          <Button variant="hero" size="lg" className="gap-2">
+          <Button variant="outline" size="lg" className="gap-2">
             <Trophy className="w-5 h-5" /> Leaderboard <ArrowRight className="w-5 h-5" />
           </Button>
         </Link>
-        <Button variant="outline" size="lg" className="gap-2">
-          <Share2 className="w-5 h-5" /> Share
+        <Button onClick={onReset} variant="outline" size="lg" className="gap-2">
+          <RefreshCw className="w-5 h-5" /> Try Again
+        </Button>
+        <Button variant="outline" size="lg" className="gap-2" onClick={handleShare}>
+          <Share2 className="w-5 h-5" /> Share Profile
+        </Button>
+        <Button variant="outline" size="lg" className="gap-2" onClick={handleDownload}>
+          <Download className="w-5 h-5" /> Download
         </Button>
       </div>
     </div>

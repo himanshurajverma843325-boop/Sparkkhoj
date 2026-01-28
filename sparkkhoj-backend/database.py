@@ -20,13 +20,43 @@ def init_db():
             -- AI Metrics
             max_knee_angle REAL DEFAULT 0,
             avg_speed REAL DEFAULT 0,
+            knee_angles_json TEXT,
+            ai_analysis TEXT,
             feedback TEXT,
             
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         )
     ''')
+
+    # 2. Users table (Coach/Admin login ke liye)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            role TEXT DEFAULT 'coach'
+        )
+    ''')
+
+    # 3. Pro Videos table (Comparison ke liye)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pro_videos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sport_type TEXT UNIQUE NOT NULL,
+            video_path TEXT NOT NULL,
+            athlete_name TEXT
+        )
+    ''')
     
-    # 2. Migrations: Agar purana database file (.db) use ho raha hai,
+    # Seed Data (Example)
+    cursor.execute("SELECT count(*) FROM pro_videos")
+    if cursor.fetchone()[0] == 0:
+        cursor.execute("INSERT INTO pro_videos (sport_type, video_path, athlete_name) VALUES (?, ?, ?)", 
+                       ('sprint', 'static/videos/pro_sprint.mp4', 'Usain Bolt'))
+        cursor.execute("INSERT INTO pro_videos (sport_type, video_path, athlete_name) VALUES (?, ?, ?)", 
+                       ('cricket', 'static/videos/pro_bowling.mp4', 'Brett Lee'))
+    
+    # 4. Migrations: Agar purana database file (.db) use ho raha hai,
     # toh ye ensure karega ki naye columns add ho jayein bina crash kiye.
     columns_to_add = [
         ('max_knee_angle', 'REAL DEFAULT 0'),
@@ -34,7 +64,9 @@ def init_db():
         ('feedback', 'TEXT'),
         ('state', "TEXT DEFAULT 'Unknown'"),
         ('district', "TEXT DEFAULT 'Unknown'"),
-        ('sport_type', "TEXT DEFAULT 'Sprint'")
+        ('sport_type', "TEXT DEFAULT 'Sprint'"),
+        ('knee_angles_json', "TEXT"),
+        ('ai_analysis', "TEXT")
     ]
     
     for column_name, column_type in columns_to_add:

@@ -2,18 +2,27 @@ import { useState, useEffect } from 'react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { LeaderboardTable } from '@/components/leaderboard/LeaderboardTable';
-import { Trophy, TrendingUp, Users } from 'lucide-react';
+import { Trophy, TrendingUp, Users, Filter } from 'lucide-react';
 
 const LeaderboardPage = () => {
-  // NEW: Backend se data store karne ke liye state
   const [leaders, setLeaders] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // Filters state
+  const [filterLevel, setFilterLevel] = useState('national'); // national, state, district
+  const [region, setRegion] = useState('');
 
-  // NEW: Backend API se data fetch karna
   useEffect(() => {
     const fetchLeaderboard = async () => {
+      setLoading(true);
       try {
-        const response = await fetch('http://127.0.0.1:5000/leaderboard');
+        // Build query URL based on filters
+        let url = 'http://127.0.0.1:5000/leaderboard?level=' + filterLevel;
+        if (region) {
+          url += `&region=${encodeURIComponent(region)}`;
+        }
+
+        const response = await fetch(url);
         const data = await response.json();
         setLeaders(data);
       } catch (error) {
@@ -24,13 +33,25 @@ const LeaderboardPage = () => {
     };
 
     fetchLeaderboard();
-  }, []);
+  }, [filterLevel, region]); // Re-fetch when filters change
 
   const stats = [
     { label: 'Total Athletes', value: leaders.length > 0 ? `10,${234 + leaders.length}` : '10,234', icon: Users },
     { label: 'States Covered', value: '28', icon: TrendingUp },
     { label: 'Sports Events', value: '3', icon: Trophy },
   ];
+
+  // Helper to handle filter clicks
+  const handleFilterChange = (level: string) => {
+    setFilterLevel(level);
+    if (level === 'national') {
+      setRegion('');
+    } else {
+      // For demo, prompting user. In real app, use a dropdown or user's profile location
+      const input = prompt(`Enter ${level} name (e.g., Bihar, Patna):`);
+      if (input) setRegion(input);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,6 +87,29 @@ const LeaderboardPage = () => {
               </div>
             ))}
           </div>
+
+          {/* Filter Controls */}
+          <div className="flex justify-center gap-4 mb-8">
+            <button 
+              onClick={() => handleFilterChange('national')}
+              className={`px-4 py-2 rounded-full border ${filterLevel === 'national' ? 'bg-accent text-white' : 'bg-card'}`}
+            >
+              National
+            </button>
+            <button 
+              onClick={() => handleFilterChange('state')}
+              className={`px-4 py-2 rounded-full border ${filterLevel === 'state' ? 'bg-accent text-white' : 'bg-card'}`}
+            >
+              State Level
+            </button>
+            <button 
+              onClick={() => handleFilterChange('district')}
+              className={`px-4 py-2 rounded-full border ${filterLevel === 'district' ? 'bg-accent text-white' : 'bg-card'}`}
+            >
+              District Level
+            </button>
+          </div>
+          {region && <p className="text-center mb-4 text-accent">Showing results for: {region}</p>}
 
           {/* Leaderboard Table - Passing real data as props */}
           <div className="bg-card rounded-2xl border border-border shadow-xl overflow-hidden">

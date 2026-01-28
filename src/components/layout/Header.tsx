@@ -80,10 +80,18 @@ export function Header() {
             {user ? (
               // Jab Login ho: Profile Info + Logout
               <div className="flex items-center gap-3 bg-secondary/30 p-1 pr-4 rounded-full border border-border">
+                {user.role === 'coach' && (
+                  <Link to="/coach-dashboard">
+                    <Button variant="ghost" size="sm">Coach Panel</Button>
+                  </Link>
+                )}
+                <Link to="/profile">
+                  <Button variant="ghost" size="sm">Profile</Button>
+                </Link>
                 <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center text-white font-bold">
-                  {user.name.charAt(0).toUpperCase()}
+                  {user.username?.charAt(0).toUpperCase() || 'U'}
                 </div>
-                <span className="text-sm font-semibold">{user.name}</span>
+                <span className="text-sm font-semibold">{user.username || 'User'}</span>
                 <Button variant="ghost" size="icon" onClick={handleLogout} className="h-8 w-8 text-muted-foreground hover:text-destructive">
                   <LogOut className="w-4 h-4" />
                 </Button>
@@ -138,10 +146,18 @@ export function Header() {
                    <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-3 p-2">
                         <div className="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-white font-bold">
-                          {user.name.charAt(0).toUpperCase()}
+                          {user.username?.charAt(0).toUpperCase() || 'U'}
                         </div>
-                        <span className="font-bold">{user.name}</span>
+                        <span className="font-bold">{user.username || 'User'}</span>
                       </div>
+                      {user.role === 'coach' && (
+                        <Link to="/coach-dashboard" onClick={() => setIsOpen(false)}>
+                          <Button variant="ghost" className="w-full justify-start">Coach Dashboard</Button>
+                        </Link>
+                      )}
+                      <Link to="/profile" onClick={() => setIsOpen(false)}>
+                        <Button variant="ghost" className="w-full justify-start">My Profile</Button>
+                      </Link>
                       <Button variant="destructive" onClick={handleLogout} className="w-full gap-2">
                         <LogOut className="w-4 h-4" /> Logout
                       </Button>

@@ -1,4 +1,4 @@
-export type Sport = 'sprint' | 'long-jump' | 'high-jump';
+export type Sport = 'sprint' | 'long-jump' | 'high-jump' | 'cricket';
 
 export interface Athlete {
   id: string;

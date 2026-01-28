@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Sport } from '@/types/athlete';
 import { 
   Upload, Video, Camera, CheckCircle, AlertCircle, Timer, Ruler, 
-  ArrowUpRight, Play, X, StopCircle, Dumbbell, Trophy 
+  ArrowUpRight, Play, X, StopCircle, Dumbbell, Trophy, Activity
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -11,10 +11,11 @@ const sports: { id: Sport; label: string; icon: any }[] = [
   { id: 'sprint', label: 'Sprint (100m/200m)', icon: Timer },
   { id: 'long-jump', label: 'Long Jump', icon: Ruler },
   { id: 'high-jump', label: 'High Jump', icon: ArrowUpRight },
+  { id: 'cricket', label: 'Cricket Bowling', icon: Activity },
 ];
 
 interface VideoUploadProps {
-  onAnalysisStart: (sport: Sport, fitnessFile: File, sportFile: File) => void;
+  onAnalysisStart: (sport: Sport, fitnessFile: File, sportFile: File, athleteName: string) => void;
 }
 
 export function VideoUpload({ onAnalysisStart }: VideoUploadProps) {
@@ -36,6 +37,9 @@ export function VideoUpload({ onAnalysisStart }: VideoUploadProps) {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const username = user.username || 'Athlete';
 
   // --- CAMERA LOGIC ---
   const startCamera = async () => {
@@ -246,7 +250,7 @@ export function VideoUpload({ onAnalysisStart }: VideoUploadProps) {
         size="xl" 
         className="w-full h-20 rounded-2xl gap-4 shadow-2xl text-xl font-black italic tracking-tighter" 
         disabled={currentStep === 'fitness' || !sportFile || isRecording || countdown !== null} 
-        onClick={() => fitnessFile && sportFile && onAnalysisStart(selectedSport, fitnessFile, sportFile)}
+        onClick={() => fitnessFile && sportFile && onAnalysisStart(selectedSport, fitnessFile, sportFile, username)}
       >
         <Play className="w-8 h-8 fill-current" /> RUN FINAL SPARK KHOJ AI
       </Button>

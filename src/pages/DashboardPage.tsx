@@ -7,6 +7,16 @@ import { PerformanceHistory } from '@/components/dashboard/PerformanceHistory';
 import { Button } from '@/components/ui/button';
 import { Video, Trophy, User, Settings, MapPin, Calendar } from 'lucide-react';
 
+interface HistoryItem {
+  id: number;
+  name: string;
+  score: number;
+  sport_type: string;
+  timestamp: string;
+  feedback?: string;
+  // other fields
+}
+
 const DashboardPage = () => {
   // --- Dynamic User Logic (Rajesh Kumar ko hatane ke liye) ---
   const [athlete, setAthlete] = useState({
@@ -15,19 +25,50 @@ const DashboardPage = () => {
     sports: ['Sprint'],
     joinDate: new Date().toISOString(),
   });
+  const [history, setHistory] = useState<HistoryItem[]>([]); // Store past performance
+  const [dashboardStats, setDashboardStats] = useState<{video_count: number, rank: number | null} | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setAthlete({
-        name: parsedUser.name || 'Athlete',
-        location: `${parsedUser.district || ''}, ${parsedUser.state || ''}`,
-        sports: ['Sprint', 'Long Jump'], // Filhal default, ise aap change kar sakte hain
-        joinDate: '2026-01-01', // Signup date logic yahan add kar sakte hain
-      });
-    }
+    const fetchAthleteData = async () => {
+      const userData = localStorage.getItem('user');
+      const parsedUser = userData ? JSON.parse(userData) : {};
+      const userName = parsedUser.username || 'Athlete';
+
+      try {
+        // 1. Fetch latest profile data (using dashboard route which returns list by name)
+        const response = await fetch(`http://localhost:5000/dashboard/${userName}`);
+        if (response.ok) {
+          const data = await response.json();
+
+          if (data.history.length > 0) {
+            const latest = data.history[0]; // First item is latest due to ORDER BY id DESC
+            setAthlete({
+                name: latest.name || 'Athlete',
+                location: `${latest.district || 'Unknown'}, ${latest.state || 'Unknown'}`,
+                sports: [latest.sport_type || 'Sprint'],
+                joinDate: latest.timestamp || new Date().toISOString(),
+            });
+            setHistory(data.history); // Save full history
+          }
+          setDashboardStats(data.stats);
+        }
+      } catch (error) {
+        console.error("Failed to fetch athlete data:", error);
+      }
+      setIsLoading(false);
+    };
+
+    fetchAthleteData();
   }, []);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -89,7 +130,7 @@ const DashboardPage = () => {
             <h2 className="font-display text-xl font-semibold text-foreground mb-4">
               Your Real-time Performance
             </h2>
-            <AthleteStats />
+            <AthleteStats history={history} dashboardStats={dashboardStats} />
           </div>
 
           {/* Quick Actions & History */}
@@ -98,7 +139,61 @@ const DashboardPage = () => {
               <h2 className="font-display text-xl font-semibold text-foreground mb-4">
                 Analysis History
               </h2>
-              <PerformanceHistory />
+              
+              {/* Score Progress Graph */}
+              {history.length > 1 && (
+                <div className="bg-card rounded-xl border border-border p-6 mb-6">
+                  <h3 className="text-sm font-semibold text-muted-foreground mb-4">Score Progression</h3>
+                  <div className="w-full h-48 flex items-end gap-2 overflow-hidden relative px-2">
+                    <svg className="w-full h-full overflow-visible" preserveAspectRatio="none">
+                      {/* Grid Lines */}
+                      <line x1="0" y1="0%" x2="100%" y2="0%" stroke="currentColor" strokeOpacity="0.1" strokeDasharray="4" />
+                      <line x1="0" y1="50%" x2="100%" y2="50%" stroke="currentColor" strokeOpacity="0.1" strokeDasharray="4" />
+                      <line x1="0" y1="100%" x2="100%" y2="100%" stroke="currentColor" strokeOpacity="0.1" />
+                      
+                      {/* Trend Line */}
+                      <polyline
+                        fill="none"
+                        stroke="hsl(var(--accent))"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        points={[...history].reverse().map((item: HistoryItem, i, arr) => {
+                          const x = (i / (arr.length - 1)) * 100;
+                          const y = 100 - item.score; // Invert because SVG 0 is top
+                          return `${x}%,${y}%`;
+                        }).join(' ')}
+                      />
+                    </svg>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground mt-2">
+                    <span>First Upload</span>
+                    <span>Latest</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Pass real history data to component or render list here */}
+              <div className="bg-card rounded-xl border border-border overflow-hidden">
+                {history.length === 0 ? (
+                  <p className="p-6 text-muted-foreground">No analysis history found.</p>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {history.map((item: HistoryItem, idx) => (
+                      <div key={idx} className="p-4 flex justify-between items-center hover:bg-secondary/20">
+                        <div>
+                          <p className="font-bold">{item.sport_type}</p>
+                          <p className="text-xs text-muted-foreground">{new Date(item.timestamp).toLocaleDateString()}</p>
+                          {item.feedback && (
+                            <p className="text-xs text-accent mt-1 italic">"{item.feedback}"</p>
+                          )}
+                        </div>
+                        <div className="text-accent font-bold text-xl">{item.score}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="space-y-6">
