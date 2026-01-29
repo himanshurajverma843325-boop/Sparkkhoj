@@ -94,7 +94,7 @@ const AuthPage = () => {
                 <input
                   type="text"
                   required
-                  placeholder="Himanshu Raj"
+                  placeholder="Enter Your Name"
                   className="w-full p-3 bg-secondary/30 border border-border rounded-xl focus:ring-2 ring-accent outline-none"
                   value={name}
                   onChange={(e) => setName(e.target.value)}

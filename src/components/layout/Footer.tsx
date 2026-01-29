@@ -13,7 +13,7 @@ export function Footer() {
                 <Trophy className="w-5 h-5 text-accent-foreground" />
               </div>
               <div>
-                <h3 className="font-display font-bold text-lg">AthleteAI</h3>
+                <h3 className="font-display font-bold text-lg">Sparkkhoj</h3>
                 <p className="text-sm text-primary-foreground/70">Performance Analysis</p>
               </div>
             </div>
@@ -58,7 +58,7 @@ export function Footer() {
             <ul className="space-y-3">
               <li className="flex items-center gap-3 text-sm text-primary-foreground/70">
                 <Mail className="w-4 h-4 text-accent" />
-                support@athleteai.in
+                support@sparkkhoj.in
               </li>
               <li className="flex items-center gap-3 text-sm text-primary-foreground/70">
                 <Phone className="w-4 h-4 text-accent" />
@@ -75,7 +75,7 @@ export function Footer() {
         <div className="mt-12 pt-8 border-t border-primary-foreground/10">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-sm text-primary-foreground/50">
-              © 2024 AthleteAI. All rights reserved. A Research & Innovation Project.
+              © 2026 Sparkkhoj. All rights reserved. A Research & Innovation Project.
             </p>
             <div className="flex items-center gap-6">
               <Link to="#" className="text-sm text-primary-foreground/50 hover:text-accent transition-colors">
