@@ -72,7 +72,8 @@ Phase 6 — Wearable & sensor integration
 - Accessible to anyone with a smartphone
 
 ## 🤝 Contributors
-Founder & Developer: Himanshu Raj  
+Founder & Developer: Himanshu Raj, Ankit Kumar
+
 Open to collaborations and mentorship support.
 
 ## 📬 Contact
